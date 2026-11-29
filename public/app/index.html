@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>L'app UltraRide — tous les ultras d'Europe dans ta poche</title>
-<meta name="description" content="L'annuaire ultraride.eu arrive en app sur iPhone et Android : carte des ultras, fiches détaillées, favoris et Passeport Ultra. Gratuite, sans publicité.">
-<meta property="og:title" content="L'app UltraRide arrive bientôt">
-<meta property="og:description" content="Tous les ultras vélo d'Europe dans ta poche. Préviens-moi au lancement.">
+<meta name="description" content="L'annuaire ultraride.eu est disponible en app sur iPhone et Android : carte des ultras, fiches détaillées, favoris et Passeport Ultra. Gratuite, sans publicité.">
+<meta property="og:title" content="L'app UltraRide est disponible">
+<meta property="og:description" content="Tous les ultras vélo d'Europe dans ta poche. Télécharge l'app sur l'App Store et Google Play.">
 <meta property="og:url" content="https://ultraride.eu/app/">
 <meta property="og:type" content="website">
 <link rel="icon" href="/icon-192.png">
@@ -90,6 +90,13 @@ nav a:hover{color:var(--rust-ink)}
 .store svg{width:26px;height:26px;fill:currentColor;flex:none}
 .store small{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;opacity:.75}
 .store b{display:block;font-size:17px;font-weight:600;line-height:1.1}
+a.store{text-decoration:none}
+.store:hover{transform:translateY(-2px)}
+.store{transition:transform .2s}
+.qrs{display:flex;flex-wrap:wrap;justify-content:center;gap:28px;margin-top:34px}
+.qr{display:flex;flex-direction:column;align-items:center;gap:10px;text-decoration:none}
+.qr img{width:150px;height:150px;background:#fff;padding:10px;border-radius:14px;border:1px solid var(--line)}
+.qr span{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .store .soon{position:absolute;top:-9px;right:-8px;background:var(--rust);color:#fff;font-family:var(--mono);font-size:10px;letter-spacing:.1em;padding:3px 7px;border-radius:99px;transform:rotate(6deg)}
 .web-link{display:inline-flex;align-items:center;gap:8px;margin-top:18px;font-weight:600;text-decoration:none;border-bottom:2px solid var(--rust);padding-bottom:2px;animation:fade .9s 1s both}
 .web-link:hover{color:var(--rust-ink)}
@@ -321,7 +328,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--rust-ink)}
 <section class="hero" aria-labelledby="h1">
   <div class="wrap hero-grid">
     <div>
-      <span class="mono eyebrow">App mobile · iOS &amp; Android · bientôt</span>
+      <span class="mono eyebrow">App mobile · iOS &amp; Android · disponible</span>
       <h1 id="h1">
         <span class="ln"><span style="--i:0">Tous les ultras</span></span>
         <span class="ln"><span style="--i:1">d'Europe</span></span>
@@ -329,14 +336,14 @@ footer a{text-decoration:none}footer a:hover{color:var(--rust-ink)}
       </h1>
       <p class="lead">L'annuaire <strong>ultraride.eu</strong> devient une app. Trouve ton prochain ultra sur la carte, compare distances et dénivelés, garde tes favoris et tamponne ton <strong>Passeport Ultra</strong> à chaque arrivée.</p>
       <div class="stores">
-        <div class="store" role="img" aria-label="Bientôt sur l'App Store">
+        <a class="store" href="https://apps.apple.com/fr/app/ultraride-eu/id6831256325" target="_blank" rel="noopener" aria-label="Télécharger UltraRide sur l'App Store">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.8-1-2.8-4.1zM14 5.2c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>
-          <div><small>Bientôt sur</small><b>App Store</b></div><span class="soon">Bientôt</span>
-        </div>
-        <div class="store" role="img" aria-label="Bientôt sur Google Play">
+          <div><small>Télécharger sur</small><b>App Store</b></div>
+        </a>
+        <a class="store" href="https://play.google.com/store/apps/details?id=eu.ultraride.app&amp;referrer=utm_source%3Dultraride.eu%26utm_medium%3Dsite%26utm_campaign%3Dpage-app" target="_blank" rel="noopener" aria-label="Télécharger UltraRide sur Google Play">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2.3c-.3.3-.4.7-.4 1.2v17c0 .5.1.9.4 1.2l9.5-9.7-9.5-9.7zm10.6 10.8 2.9 2.9-11.3 6.5c-.4.2-.8.3-1.1.2l9.5-9.6zm4.2-3.3 2.9 1.7c.9.5.9 1.4 0 1.9l-2.9 1.7-3.1-3.1 3.1-2.2zM5.8 1.5l11.3 6.5-2.9 2.9-9.5-9.6c.3-.1.7 0 1.1.2z"/></svg>
-          <div><small>Bientôt sur</small><b>Google Play</b></div><span class="soon">Bientôt</span>
-        </div>
+          <div><small>Disponible sur</small><b>Google Play</b></div>
+        </a>
       </div>
       <a class="web-link" href="/">En attendant, explore ultraride.eu <span aria-hidden="true">→</span></a>
     </div>
@@ -544,20 +551,20 @@ footer a{text-decoration:none}footer a:hover{color:var(--rust-ink)}
   <div class="wrap">
     <div class="flag" aria-hidden="true"></div>
     <h2 id="h-finish">Prêt pour<br><span>le départ ?</span></h2>
-    <p>L'app UltraRide arrive sur iPhone et Android. Gratuite, sans publicité. En attendant, tout l'annuaire est déjà sur ultraride.eu.</p>
-    <form class="notify" id="notify" novalidate>
-      <label for="nf-email" class="mono">Préviens-moi au lancement</label>
-      <div class="nf-row">
-        <input id="nf-email" name="email" type="email" inputmode="email" autocomplete="email" required placeholder="ton@email.fr">
-        <button type="submit" class="btn btn-rust">Me prévenir</button>
-      </div>
-      <input type="text" name="website_url" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
-      <label class="nf-consent"><input type="checkbox" id="nf-consent" required><span>J'accepte de recevoir un e-mail d'UltraRide à la sortie de l'app et ses actualités. Désinscription en un clic. <a href="/confidentialite">Confidentialité</a></span></label>
-      <p class="nf-msg" id="nf-msg" role="status" aria-live="polite"></p>
-    </form>
+    <p>L'app UltraRide est disponible sur iPhone et Android. Gratuite, sans publicité. Scanne le QR code avec ton téléphone ou utilise les boutons ci-dessous.</p>
+    <div class="qrs">
+      <a class="qr" href="https://apps.apple.com/fr/app/ultraride-eu/id6831256325" target="_blank" rel="noopener"><img src="/app/qr-appstore.svg" alt="QR code pour télécharger UltraRide sur l'App Store" width="150" height="150"><span>App Store</span></a>
+      <a class="qr" href="https://play.google.com/store/apps/details?id=eu.ultraride.app&amp;referrer=utm_source%3Dultraride.eu%26utm_medium%3Dsite%26utm_campaign%3Dpage-app" target="_blank" rel="noopener"><img src="/app/qr-googleplay.svg" alt="QR code pour télécharger UltraRide sur Google Play" width="150" height="150"><span>Google Play</span></a>
+    </div>
     <div class="stores" style="margin-top:34px">
-      <div class="store" role="img" aria-label="Bientôt sur l'App Store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.8-1-2.8-4.1zM14 5.2c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg><div><small>Bientôt sur</small><b>App Store</b></div><span class="soon">Bientôt</span></div>
-      <div class="store" role="img" aria-label="Bientôt sur Google Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2.3c-.3.3-.4.7-.4 1.2v17c0 .5.1.9.4 1.2l9.5-9.7-9.5-9.7zm10.6 10.8 2.9 2.9-11.3 6.5c-.4.2-.8.3-1.1.2l9.5-9.6zm4.2-3.3 2.9 1.7c.9.5.9 1.4 0 1.9l-2.9 1.7-3.1-3.1 3.1-2.2zM5.8 1.5l11.3 6.5-2.9 2.9-9.5-9.6c.3-.1.7 0 1.1.2z"/></svg><div><small>Bientôt sur</small><b>Google Play</b></div><span class="soon">Bientôt</span></div>
+      <a class="store" href="https://apps.apple.com/fr/app/ultraride-eu/id6831256325" target="_blank" rel="noopener" aria-label="Télécharger UltraRide sur l'App Store">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.8-1-2.8-4.1zM14 5.2c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>
+          <div><small>Télécharger sur</small><b>App Store</b></div>
+        </a>
+      <a class="store" href="https://play.google.com/store/apps/details?id=eu.ultraride.app&amp;referrer=utm_source%3Dultraride.eu%26utm_medium%3Dsite%26utm_campaign%3Dpage-app" target="_blank" rel="noopener" aria-label="Télécharger UltraRide sur Google Play">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2.3c-.3.3-.4.7-.4 1.2v17c0 .5.1.9.4 1.2l9.5-9.7-9.5-9.7zm10.6 10.8 2.9 2.9-11.3 6.5c-.4.2-.8.3-1.1.2l9.5-9.6zm4.2-3.3 2.9 1.7c.9.5.9 1.4 0 1.9l-2.9 1.7-3.1-3.1 3.1-2.2zM5.8 1.5l11.3 6.5-2.9 2.9-9.5-9.6c.3-.1.7 0 1.1.2z"/></svg>
+          <div><small>Disponible sur</small><b>Google Play</b></div>
+        </a>
     </div>
     <div class="cta-row">
       <a class="btn btn-ghost" href="/">Explorer ultraride.eu</a>
@@ -618,28 +625,6 @@ footer a{text-decoration:none}footer a:hover{color:var(--rust-ink)}
   }
 })();
 
-// Formulaire « prévenez-moi » → table app_waitlist (Supabase, clé publique), synchro Brevo côté base.
-(function(){
-  var SB='https://fvykkcgwnomynnbhiggh.supabase.co', KEY='sb_publishable_QRlAZE-md7zJZ9VSALWWUA_M5kh1u6j';
-  var f=document.getElementById('notify'), msg=document.getElementById('nf-msg'), t0=Date.now();
-  if(!f) return;
-  function say(t,ok){ msg.textContent=t; msg.className='nf-msg '+(ok?'ok':'err'); }
-  f.addEventListener('submit', function(e){
-    e.preventDefault();
-    var email=f.email.value.trim(), btn=f.querySelector('button');
-    if(f.website_url.value || Date.now()-t0<2500){ say("Merci, c'est noté !",true); return; }
-    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ say("Vérifie ton adresse e-mail.",false); f.email.focus(); return; }
-    if(!document.getElementById('nf-consent').checked){ say("Coche la case pour qu'on puisse te prévenir.",false); return; }
-    btn.disabled=true;
-    fetch(SB+'/rest/v1/app_waitlist',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({email:email,consent:true,source:'app-landing'})})
-      .then(function(r){
-        if(r.ok||r.status===409){ say("C'est noté ! Tu seras prévenu·e dès que l'app sort.",true); f.reset(); }
-        else say("Oups, ça n'a pas marché. Réessaie dans un instant.",false);
-      })
-      .catch(function(){ say("Pas de connexion ? Réessaie dans un instant.",false); })
-      .then(function(){ btn.disabled=false; });
-  });
-})();
 </script>
 
 
