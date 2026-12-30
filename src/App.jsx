@@ -47,14 +47,21 @@ import QualityFamily from "./admin/QualityFamily";
 import RaceUpdates from "./admin/RaceUpdates";
 import NotificationsSender from "./admin/NotificationsSender";
 import { trackVisit } from "./lib/trackVisit";
+import { TOUR_ENTRY_PATHS, isTourSeen } from "./lib/onboarding";
 
 // Compte Google / Apple pas encore finalisé (rôle + CGU) → /bienvenue,
 // sauf sur les pages légales qu'il doit pouvoir lire.
 const ONBOARDING_FREE = ["/bienvenue", "/auth/callback", "/cgu", "/confidentialite", "/rules", "/cookies"];
 function OnboardingGate() {
-  const { needsOnboarding } = useAuth();
-  const { pathname } = useLocation();
-  if (needsOnboarding && !ONBOARDING_FREE.includes(pathname)) return <Navigate to="/bienvenue" replace />;
+  const { user, needsOnboarding, tourPending } = useAuth();
+  const { pathname, search, hash } = useLocation();
+  // La page demandée est gardée pour y revenir à la fin de l'accueil.
+  if (needsOnboarding && !ONBOARDING_FREE.includes(pathname))
+    return <Navigate to="/bienvenue" replace state={{ from: pathname + search + hash }} />;
+  // Nouveau compte (email ou Google / Apple) : visite guidée, une fois par visite
+  // et jusqu'à ce qu'elle soit terminée ou passée.
+  if (tourPending && TOUR_ENTRY_PATHS.includes(pathname) && !search && !isTourSeen(user.id))
+    return <Navigate to="/bienvenue" replace />;
   return null;
 }
 

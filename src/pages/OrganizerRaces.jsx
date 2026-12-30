@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../lib/AuthContext";
 import RaceForm from "../admin/RaceForm";
@@ -49,7 +49,9 @@ export default function OrganizerRaces() {
   const { user, loading, isOrganizer, isAdmin } = useAuth();
   const [races, setRaces] = useState(null);
   const [error, setError] = useState(null);
-  const [editing, setEditing] = useState(null); // objet course, ou {} pour une création
+  // /organizer/races?nouveau=1 (fin de l'accueil) ouvre directement une nouvelle fiche.
+  const [searchParams] = useSearchParams();
+  const [editing, setEditing] = useState(() => (searchParams.get("nouveau") === "1" ? {} : null)); // objet course, ou {} pour une création
   const [duplicating, setDuplicating] = useState(null);
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");

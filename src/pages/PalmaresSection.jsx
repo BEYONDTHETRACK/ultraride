@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import L from "leaflet";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../lib/AuthContext";
@@ -453,7 +453,9 @@ export default function PalmaresSection({ onChange, embedded = false }) {
   const { user, profile } = useAuth();
   const [results, setResults] = useState(null);
   const [error, setError] = useState(null);
-  const [adding, setAdding] = useState(false);
+  // /account?ajouter=1 (fin de l'accueil) ouvre directement le formulaire.
+  const [searchParams] = useSearchParams();
+  const [adding, setAdding] = useState(searchParams.get("ajouter") === "1");
   const [openTrackId, setOpenTrackId] = useState(null);
 
   const load = () => {
