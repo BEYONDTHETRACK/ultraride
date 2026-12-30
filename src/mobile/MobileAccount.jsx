@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../lib/AuthContext";
 import PalmaresSection from "../pages/PalmaresSection";
@@ -29,7 +29,8 @@ export default function MobileAccount() {
   const { user, profile, loading, isOrganizer, isAdmin } = useAuth();
   const [results, setResults] = useState(null);
   const [favorites, setFavorites] = useState(null);
-  const [managing, setManaging] = useState(false);
+  const [searchParams] = useSearchParams();
+  const [managing, setManaging] = useState(searchParams.get("ajouter") === "1");
   const [sharing, setSharing] = useState(false);
   const [shareMsg, setShareMsg] = useState("");
 

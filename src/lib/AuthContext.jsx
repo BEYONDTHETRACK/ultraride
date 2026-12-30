@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, useCallback } from "rea
 import { supabase } from "./supabaseClient";
 import { NATIVE_AUTH_REDIRECT, openNativeOAuth } from "./nativeAuth";
 import { isNative } from "./native";
+import { isTourPending, rememberTourDone } from "./onboarding";
 
 // Dans l'app, window.location.origin vaut « capacitor://localhost » : les
 // liens des emails (confirmation, mot de passe) pointent vers le site.
@@ -135,6 +136,14 @@ export function AuthProvider({ children }) {
     return { error };
   };
 
+  // Parcours d'accueil terminé ou passé : on ne le propose plus.
+  const finishTour = async () => {
+    if (!session?.user) return;
+    rememberTourDone(session.user.id);
+    if (session.user.user_metadata?.onboarding_done_at) return;
+    await supabase.auth.updateUser({ data: { onboarding_done_at: new Date().toISOString() } });
+  };
+
   const signOut = () => supabase.auth.signOut();
 
   const role = profile?.role || null;
@@ -145,11 +154,16 @@ export function AuthProvider({ children }) {
     !user.user_metadata?.requested_role &&
     providers.some((p) => p === "google" || p === "apple");
 
+  // Admin exclu ; on attend le profil pour connaître le rôle.
+  const tourPending = !needsOnboarding && !!profile && role !== "admin" && isTourPending(user);
+
   const value = {
     session,
     user,
     profile,
     needsOnboarding,
+    tourPending,
+    finishTour,
     signInWithProvider,
     sendEmailCode,
     verifyEmailCode,
