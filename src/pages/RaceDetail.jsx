@@ -393,7 +393,7 @@ export default function RaceDetail() {
   const isLoop = race.parcours === "boucle";
   const endPlace = isLoop ? race.start_place : race.end_place;
   const website = normalizeUrl(race.organizer?.website);
-  const signupUrl = race.registration_url || website;
+  const signupUrl = normalizeUrl(race.registration_url) || website;
   const price = formatPrice(race.price);
   const orgName = race.organizer?.name || race.organizer_name;
 

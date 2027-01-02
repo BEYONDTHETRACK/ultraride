@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import { formatPrice } from "../lib/price";
+import { normalizeUrl } from "../lib/organizerLinks";
 import { RaceMap, Comments } from "../pages/RaceDetail";
 import { daysUntil, formatDate, formatNumber } from "./data";
 import { isNative } from "../lib/native";
@@ -105,7 +106,7 @@ export default function MobileRaceDetail() {
     race.parcours && { label: t("PARCOURS"), value: t(PARCOURS_LABEL[race.parcours] || race.parcours).toUpperCase() },
     race.mode && !race.parcours && { label: t("MODE"), value: t(race.mode).toUpperCase() },
   ].filter(Boolean).slice(0, 4);
-  const ctaUrl = race.registration_url || race.organizer?.website;
+  const ctaUrl = normalizeUrl(race.registration_url || race.organizer?.website);
 
   return (
     <div className="m-screen m-screen--detail">

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../lib/AuthContext";
+import { normalizeUrl } from "../lib/organizerLinks";
 
 const FORMAT_LABEL = { course: "Course", aventure: "Aventure", endurance: "Endurance" };
 const PARCOURS_LABEL = { boucle: "Boucle", point: "Point à point", ar: "Aller-retour" };
@@ -58,7 +59,7 @@ function RaceReview({ race }) {
         <Row label="Inscriptions">{race.open ? "Ouvertes" : "Fermées"}</Row>
         <Row label="Lien d'inscription">
           {race.registration_url ? (
-            <a href={race.registration_url} target="_blank" rel="noopener noreferrer">
+            <a href={normalizeUrl(race.registration_url)} target="_blank" rel="noopener noreferrer">
               {race.registration_url}
             </a>
           ) : null}
