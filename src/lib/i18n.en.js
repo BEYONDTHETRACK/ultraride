@@ -665,5 +665,13 @@ export default {
  "Faux ou trompeur": "False or misleading",
  "Publicité ou spam": "Advertising or spam",
  "Autre": "Other",
- "Un e-mail de confirmation vient déjà d'être envoyé à cette adresse. Vérifie ta boîte (et les indésirables), ou patiente une minute avant de réessayer.": "A confirmation email has just been sent to this address. Check your inbox (and spam), or wait a minute before trying again."
+ "Un e-mail de confirmation vient déjà d'être envoyé à cette adresse. Vérifie ta boîte (et les indésirables), ou patiente une minute avant de réessayer.": "A confirmation email has just been sent to this address. Check your inbox (and spam), or wait a minute before trying again.",
+ "Code de validation": "Verification code",
+ "Ouvre Google Authenticator et saisis le code à 6 chiffres d'UltraRide.": "Open Google Authenticator and enter the 6-digit UltraRide code.",
+ "Appareil": "Device",
+ "Téléphone": "Phone",
+ "Code à 6 chiffres": "6-digit code",
+ "Se déconnecter": "Sign out",
+ "Code incorrect ou expiré. Saisis le code affiché en ce moment dans l'application.": "Incorrect or expired code. Enter the code currently shown in the app.",
+ "Trop d'essais. Patiente une minute avant de réessayer.": "Too many attempts. Wait a minute before trying again."
 };

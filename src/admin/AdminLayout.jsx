@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../lib/AuthContext";
+import { verifiedFactors } from "../lib/mfa";
 
 // Icônes du rail (traits fins, couleur du texte).
 const ICONS = {
@@ -15,6 +16,7 @@ const ICONS = {
   organizers: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></>,
   instagram: <><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /></>,
   notifications: <><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" /><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0" /></>,
+  securite: <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
   images: <><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-8 8" /></>,
 };
 
@@ -92,6 +94,7 @@ export default function AdminLayout() {
     { to: "/admin/notifications", label: "Notifications", icon: "notifications" },
     { to: "/admin/instagram", label: "Instagram", icon: "instagram" },
     { to: "/admin/images", label: "Images", icon: "images" },
+    { to: "/admin/securite", label: "Sécurité", icon: "securite" },
   ];
 
   return (
@@ -112,6 +115,11 @@ export default function AdminLayout() {
         ))}
       </nav>
       <main className="adm-main">
+        {verifiedFactors(user).length === 0 && location.pathname !== "/admin/securite" && (
+          <div className="error-box" role="status">
+            L'admin n'est protégé que par ton mot de passe. <Link to="/admin/securite"><strong>Associer Google Authenticator</strong></Link>
+          </div>
+        )}
         <Outlet context={{ counts, reloadCounts: loadCounts }} />
       </main>
     </div>
