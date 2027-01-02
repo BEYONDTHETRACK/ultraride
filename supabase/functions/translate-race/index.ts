@@ -16,7 +16,7 @@
 
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
-const MODEL = "claude-haiku-5-5";
+const MODEL = "claude-sonnet-5-6";
 const MAX_BATCH = 40;
 const CONCURRENCY = 5;
 
@@ -82,7 +82,9 @@ async function callClaude(input: Record<string, string>): Promise<Record<string,
     },
     body: JSON.stringify({
       model: MODEL,
-      max_tokens: 4000,
+      // La réflexion du modèle compte dans cette limite.
+      max_tokens: 16000,
+      output_config: { effort: "medium" },
       system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: JSON.stringify(input) }],
     }),

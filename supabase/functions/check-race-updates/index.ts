@@ -8,8 +8,12 @@
 // comparé au jeton « race_check_token » du coffre (ou au secret CRON_SECRET).
 // Fournis par Supabase : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
 //
-// Trois façons de l'appeler (corps JSON) :
+// Quatre façons de l'appeler (corps JSON) :
 //   {}                     → tâche hebdo : les sites les moins récemment vérifiés ;
+//   { limit, min_age_days } → « Lancer une MAJ par IA » depuis l'admin : jusqu'à
+//                            MAX_MANUAL_BATCH sites par appel, les plus anciens
+//                            d'abord, parmi ceux vérifiés il y a plus de
+//                            min_age_days jours (défaut RECHECK_AFTER_DAYS) ;
 //   { source_ids: [...] }  → « Vérifier maintenant » depuis l'admin ;
 //   { campaign: true }     → campagne de qualité : les prochains sites en file
 //                            (race_check_campaign_items), appelée chaque minute
@@ -20,8 +24,9 @@
 
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
-const MODEL = "claude-haiku-5-5";
+const MODEL = "claude-sonnet-5-6";
 const BATCH_SIZE = 5;
+const MAX_MANUAL_BATCH = 10;
 const RECHECK_AFTER_DAYS = 6;
 const FETCH_TIMEOUT_MS = 20_000;
 const SUBPAGE_TIMEOUT_MS = 15_000;
@@ -140,13 +145,9 @@ type Detail = {
   input_tokens: number; output_tokens: number; cache_read_tokens: number; cache_write_tokens: number; cost_usd: number;
 };
 
-// Tarif Claude Haiku 5.5 en $ par million de tokens. Au-delà de 100 000 tokens
-// de prompt (cache compris), toute la requête passe au tarif haut.
-const PRICE = {
-  low: { input: 0.10, cacheWrite: 0.125, cacheRead: 0.01, output: 0.50 },
-  high: { input: 0.50, cacheWrite: 0.625, cacheRead: 0.05, output: 2.50 },
-};
-const LONG_PROMPT = 100_000;
+// Tarif Claude Sonnet 5.6 en $ par million de tokens, le même quelle que soit
+// la longueur du prompt. À changer en même temps que MODEL.
+const PRICE = { input: 2, cacheWrite: 2.5, cacheRead: 0.1, output: 10 };
 
 function newUsage(): Usage {
   return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, costUsd: 0 };
@@ -335,7 +336,7 @@ function htmlToText(html: string, pageUrl: string, maxChars: number): string {
 
   s = s
     .split("\n")
-    .map((line) => line.replace(/[ \t  ]+/g, " ").trim())
+    .map((line) => line.replace(/[ \t\u00a0\u202f]+/g, " ").trim())
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
@@ -424,7 +425,7 @@ function normalizeValue(field: Field, value: string | null): string {
   if (value === null) return "";
   const v = value.trim();
   if (field === "km" || field === "dplus") {
-    const n = Number(v.replace(/[\s  ]/g, "").replace(",", "."));
+    const n = Number(v.replace(/[\s\u00a0\u202f]/g, "").replace(",", "."));
     return Number.isFinite(n) ? String(n) : v.toLowerCase();
   }
   if (field === "open") return /^(true|1|oui|yes)$/i.test(v) ? "true" : "false";
@@ -456,7 +457,9 @@ async function callClaude(pages: Page[], races: Race[], usage: Usage, focus?: st
     },
     body: JSON.stringify({
       model: MODEL,
-      max_tokens: 8000,
+      // La réflexion du modèle compte dans cette limite.
+      max_tokens: 16000,
+      output_config: { effort: "medium" },
       system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
       tools: [TOOL],
       // "auto" et non "tool" : le choix forcé n'est pas compatible avec la
@@ -475,13 +478,12 @@ async function callClaude(pages: Page[], races: Race[], usage: Usage, focus?: st
   const cacheWrite = u.cache_creation_input_tokens || 0;
   const cacheRead = u.cache_read_input_tokens || 0;
   const out = u.output_tokens || 0;
-  const p = fresh + cacheWrite + cacheRead > LONG_PROMPT ? PRICE.high : PRICE.low;
   // input = tout le prompt (comme avant), le détail du cache à part.
   usage.input += fresh + cacheWrite + cacheRead;
   usage.cacheWrite += cacheWrite;
   usage.cacheRead += cacheRead;
   usage.output += out;
-  usage.costUsd += (fresh * p.input + cacheWrite * p.cacheWrite + cacheRead * p.cacheRead + out * p.output) / 1e6;
+  usage.costUsd += (fresh * PRICE.input + cacheWrite * PRICE.cacheWrite + cacheRead * PRICE.cacheRead + out * PRICE.output) / 1e6;
 
   const block = (data.content || []).find(
     (b: { type: string; name?: string }) => b.type === "tool_use" && b.name === "report_updates",
@@ -643,7 +645,7 @@ Deno.serve(async (req) => {
   const trigger = await authorize(req, supabase);
   if (!trigger) return json({ error: "Non autorisé" }, 401);
 
-  let body: { source_ids?: unknown; campaign?: unknown } = {};
+  let body: { source_ids?: unknown; campaign?: unknown; limit?: unknown; min_age_days?: unknown } = {};
   try {
     const raw = await req.text();
     if (raw.trim()) body = JSON.parse(raw);
@@ -654,8 +656,9 @@ Deno.serve(async (req) => {
   if (body.campaign === true) return await runCampaignBatch(supabase);
 
   let sources: Source[] = [];
+  let remaining: number | null = null;
   if (Array.isArray(body.source_ids) && body.source_ids.length > 0) {
-    const ids = body.source_ids.map(String).slice(0, BATCH_SIZE);
+    const ids = body.source_ids.map(String).slice(0, MAX_MANUAL_BATCH);
     const { data, error } = await supabase
       .from("race_sources")
       .select("id, organizer_id, url")
@@ -663,16 +666,37 @@ Deno.serve(async (req) => {
     if (error) return json({ error: error.message }, 500);
     sources = data || [];
   } else {
-    const threshold = new Date(Date.now() - RECHECK_AFTER_DAYS * 86_400_000).toISOString();
+    // Taille du lot : BATCH_SIZE pour le cron, jusqu'à MAX_MANUAL_BATCH quand
+    // l'admin la demande. Ancienneté minimale : RECHECK_AFTER_DAYS par défaut,
+    // modifiable par l'admin (min_age_days). Tri du plus ancien au plus récent,
+    // jamais vérifiés en tête : les sites de plus d'un mois passent donc d'abord.
+    const askedLimit = Number(body.limit);
+    const limit = Number.isFinite(askedLimit) && askedLimit > 0
+      ? Math.min(MAX_MANUAL_BATCH, Math.floor(askedLimit))
+      : BATCH_SIZE;
+    const askedAge = Number(body.min_age_days);
+    const ageDays = Number.isFinite(askedAge) && askedAge >= 0 ? askedAge : RECHECK_AFTER_DAYS;
+    const threshold = new Date(Date.now() - ageDays * 86_400_000).toISOString();
+    const filter = `last_checked_at.is.null,last_checked_at.lt.${threshold}`;
+
     const { data, error } = await supabase
       .from("race_sources")
       .select("id, organizer_id, url")
       .eq("active", true)
-      .or(`last_checked_at.is.null,last_checked_at.lt.${threshold}`)
+      .or(filter)
       .order("last_checked_at", { ascending: true, nullsFirst: true })
-      .limit(BATCH_SIZE);
+      .limit(limit);
     if (error) return json({ error: error.message }, 500);
     sources = data || [];
+
+    // Nombre de sites encore éligibles après ce lot, pour que l'admin sache
+    // s'il reste quelque chose à vérifier.
+    const { count } = await supabase
+      .from("race_sources")
+      .select("id", { count: "exact", head: true })
+      .eq("active", true)
+      .or(filter);
+    remaining = Math.max(0, (count ?? 0) - sources.length);
   }
 
   const settled = await Promise.allSettled(sources.map((s) => checkSource(supabase, s)));
@@ -683,7 +707,11 @@ Deno.serve(async (req) => {
   const summary = summarize(details);
   const { error: runError } = await supabase.from("race_check_runs").insert({ trigger, ...summary });
 
-  return json({ ...summary, ...(runError ? { run_log_error: runError.message } : {}) });
+  return json({
+    ...summary,
+    ...(remaining !== null ? { remaining } : {}),
+    ...(runError ? { run_log_error: runError.message } : {}),
+  });
 });
 
 /* ---------- campagnes de qualité ---------- */

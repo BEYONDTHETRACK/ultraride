@@ -40,8 +40,6 @@ const SOURCE_STATUS = {
 
 const MAX_CHECK = 5;
 
-// Tarif Claude Haiku 5.5, en $ par token.
-
 function Pill({ label, bg, title }) {
   return (
     <span className="ru-pill" style={{ background: bg }} title={title}>
@@ -1123,7 +1121,7 @@ function HistoryTab() {
         </table>
       </div>
       <p className="muted mono" style={{ fontSize: 12, marginTop: 8 }}>
-        Total des {runs.length} dernières vérifications : {eur(total)} ({usd(total)}) · tarif Claude Haiku 5.5,
+        Total des {runs.length} dernières vérifications : {eur(total)} ({usd(total)}) · tarif Claude Sonnet 5.6 (Haiku 5.5 avant le 02/01/2027),
         1 € = 1,12 $. Touche une ligne pour le détail par site.
       </p>
     </div>

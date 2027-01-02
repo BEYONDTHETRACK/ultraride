@@ -1,6 +1,6 @@
-// Coût des vérifications IA (Claude Haiku 5.5). Le coût exact en dollars est
-// calculé par l'Edge Function à chaque appel (cache et palier > 100 k tokens
-// compris) ; ici on ne fait que l'afficher et le convertir en euros.
+// Coût des vérifications IA (Claude Sonnet 5.6). Le coût exact en dollars est
+// calculé par l'Edge Function à chaque appel (cache compris) ; ici on ne
+// fait que l'afficher et le convertir en euros.
 export const EUR_PER_USD = 1 / 1.1202; // taux BCE/marché du 23 oct. 2026
 
 export function eur(usd, { approx = false } = {}) {
