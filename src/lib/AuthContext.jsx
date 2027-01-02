@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, useCallback } from "rea
 import { supabase } from "./supabaseClient";
 import { NATIVE_AUTH_REDIRECT, openNativeOAuth } from "./nativeAuth";
 import { isNative } from "./native";
+import { needsMfaCode } from "./mfa";
 
 // Dans l'app, window.location.origin vaut « capacitor://localhost » : les
 // liens des emails (confirmation, mot de passe) pointent vers le site.
@@ -140,6 +141,9 @@ export function AuthProvider({ children }) {
   const role = profile?.role || null;
   const user = session?.user || null;
   const providers = user?.app_metadata?.providers || [user?.app_metadata?.provider].filter(Boolean);
+  // Téléphone associé (Google Authenticator) mais code pas encore saisi : les
+  // droits admin sont suspendus, ici comme dans la base (is_admin()).
+  const mfaRequired = needsMfaCode(session);
   const needsOnboarding =
     !!user &&
     !user.user_metadata?.requested_role &&
@@ -150,12 +154,13 @@ export function AuthProvider({ children }) {
     user,
     profile,
     needsOnboarding,
+    mfaRequired,
     signInWithProvider,
     sendEmailCode,
     verifyEmailCode,
     completeOnboarding,
     role,
-    isAdmin: role === "admin",
+    isAdmin: role === "admin" && !mfaRequired,
     isOrganizer: role === "organizer",
     loading,
     signInWithPassword,
