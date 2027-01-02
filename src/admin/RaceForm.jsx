@@ -667,7 +667,7 @@ export default function RaceForm({ race, onSaved, onCancel }) {
           <textarea rows={6} value={form.long_blurb_en || ""} onChange={(e) => fieldEn("long_blurb_en", e.target.value)}
             placeholder="The route, checkpoints, rules, the spirit of the event…" />
         </div>
-        {race?.id && (
+        {race?.id && (isAdmin || race.status === "published") && (
           <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
             <button type="button" className="btn" onClick={regenerateEn} disabled={enBusy}>
               {enBusy ? "Traduction en cours…" : "Régénérer depuis le français"}

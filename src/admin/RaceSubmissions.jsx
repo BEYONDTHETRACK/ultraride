@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
+import { normalizeUrl } from "../lib/organizerLinks";
 
 export default function RaceSubmissions() {
   const [submissions, setSubmissions] = useState(null);
@@ -72,7 +73,7 @@ export default function RaceSubmissions() {
               <p style={{ marginTop: 8, marginBottom: 4, fontWeight: 600 }}>{s.race_name}</p>
               {s.website && (
                 <p style={{ marginTop: 0, marginBottom: 4, fontSize: 13 }}>
-                  <a href={s.website} target="_blank" rel="noopener noreferrer">{s.website}</a>
+                  <a href={normalizeUrl(s.website)} target="_blank" rel="noopener noreferrer">{s.website}</a>
                 </p>
               )}
               <p style={{ marginTop: 4, marginBottom: 0, whiteSpace: "pre-wrap" }}>{s.message}</p>

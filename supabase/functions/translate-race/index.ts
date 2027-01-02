@@ -7,7 +7,8 @@
 //                            (n'importe qui : bouton « Translate » de la fiche,
 //                            trigger SQL). Ne touche pas une traduction relue.
 //   { race_id, force: true } régénère même une traduction relue
-//                            (admin, ou organisateur propriétaire de la fiche).
+//                            (admin, ou organisateur propriétaire d'une fiche
+//                            publiée, une fois toutes les 10 minutes).
 //   { batch: n }             traduit jusqu'à n fiches publiées à traduire
 //                            (admin ou jeton x-cron-secret).
 //
@@ -19,6 +20,11 @@ import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 const MODEL = "claude-sonnet-5-6";
 const MAX_BATCH = 40;
 const CONCURRENCY = 5;
+// Hors admin et tâche planifiée : délai minimal entre deux traductions d'une
+// même fiche, et longueur maximale du texte envoyé à l'IA.
+const PUBLIC_COOLDOWN_MIN = 2;
+const OWNER_COOLDOWN_MIN = 10;
+const MAX_CHARS = 12_000;
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -133,6 +139,18 @@ async function translateRace(supabase: SupabaseClient, r: Race, force: boolean) 
   return { skipped: false, blurb_en: patch.blurb_en, long_blurb_en: patch.long_blurb_en, terrain_en: patch.terrain_en };
 }
 
+/** Réserve la fiche (mise à jour atomique) : false si une traduction vient d'avoir lieu. */
+async function claim(supabase: SupabaseClient, id: string, minutes: number): Promise<boolean> {
+  const before = new Date(Date.now() - minutes * 60_000).toISOString();
+  const { data, error } = await supabase.from("races")
+    .update({ en_translated_at: new Date().toISOString() })
+    .eq("id", id)
+    .or(`en_translated_at.is.null,en_translated_at.lt.${before}`)
+    .select("id");
+  if (error) throw error;
+  return (data || []).length > 0;
+}
+
 // is_admin() fait foi : rôle admin ET, si un téléphone est associé au compte,
 // session validée par le code à 6 chiffres. Appelée avec le jeton de l'appelant.
 async function isAdminSession(jwt: string): Promise<boolean> {
@@ -159,7 +177,7 @@ async function caller(req: Request, supabase: SupabaseClient) {
     const { data } = await supabase.auth.getUser(jwt);
     if (data?.user) {
       const { data: p } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
-      let role = (p?.role as string) ?? null;
+      let role: string | null = (p?.role as string) ?? null;
       if (role === "admin" && !(await isAdminSession(jwt))) role = null;
       return { kind: "user" as const, id: data.user.id, role };
     }
@@ -220,8 +238,16 @@ Deno.serve(async (req) => {
     if (body.force) {
       const owner = who.role === "organizer" && who.id && r.created_by === who.id;
       if (!isAdmin && !owner) return json({ error: "Non autorisé" }, 401);
-    } else if (r.status !== "published" && !isAdmin) {
-      return json({ error: "Fiche non publiée" }, 403);
+    }
+    if (!isAdmin) {
+      if (r.status !== "published") return json({ error: "Fiche non publiée" }, 403);
+      const size = [r.blurb, r.long_blurb, r.terrain].reduce((n, s) => n + (s?.length ?? 0), 0);
+      if (size > MAX_CHARS) return json({ error: "Texte trop long" }, 413);
+      // Rien à traduire : translateRace répond sans appeler l'IA, pas besoin de réserver.
+      const needed = body.force || (!r.en_reviewed && r.en_source_md5 !== await frMd5(supabase, r));
+      if (needed && !await claim(supabase, r.id, body.force ? OWNER_COOLDOWN_MIN : PUBLIC_COOLDOWN_MIN)) {
+        return json({ error: "Traduction déjà en cours ou trop récente" }, 429);
+      }
     }
 
     const out = await translateRace(supabase, r, !!body.force);
