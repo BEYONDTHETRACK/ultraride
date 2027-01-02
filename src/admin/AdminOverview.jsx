@@ -46,6 +46,7 @@ export function Bar({ label, value, total, tone, to, badge }) {
 export const QUALITY = [
   { key: "to_renew", label: "Édition passée, à renouveler", tone: "rust", ai: true },
   { key: "no_signup", label: "Sans lien d'inscription", ai: true },
+  { key: "no_site", label: "Sans site web" },
   { key: "no_dplus", label: "Sans dénivelé", ai: true },
   { key: "no_image", label: "Sans image" },
   { key: "no_org", label: "Sans organisateur rattaché" },

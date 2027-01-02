@@ -7,6 +7,7 @@ import { eur, tokens } from "../lib/aiCost";
 // Ce que l'IA ne sait pas corriger : on l'explique au lieu d'afficher le bouton.
 const MANUAL_REASON = {
   no_image: "L'IA ne récupère pas d'images : ajoute-les à la main ou laisse les organisateurs déposer leur logo.",
+  no_site: "Le site web vient de l'organisateur : renseigne-le une fois et toutes ses fiches sont complétées. Les fiches sans organisateur sont d'abord à rattacher.",
   no_org: "Sans organisateur rattaché, il n'y a pas de site suivi à vérifier. Rattache chaque fiche à un organisateur.",
   odd_disc: "La discipline se corrige à la main dans la fiche (Route, Gravel ou VTT).",
 };
@@ -89,6 +90,9 @@ export default function QualityFamily() {
   if (!meta) return <div className="sv"><p>Famille inconnue. <Link to="/admin" className="sv-link">Retour à la supervision</Link></p></div>;
 
   const back = `/admin/qualite/${family}`;
+  // Le site web se renseigne sur l'organisateur, pas sur la fiche de la course.
+  const editsOrganizer = (r) => family === "no_site" && r.organizer_id;
+  const editLink = (r) => `/admin/${editsOrganizer(r) ? `organizers?edit=${r.organizer_id}` : `races?edit=${r.id}`}&back=${encodeURIComponent(back)}`;
   const pct = running ? Math.round((running.sources_done / Math.max(1, running.sources_total)) * 100) : 0;
   const minutesLeft = running ? Math.max(1, Math.ceil((running.sources_total - running.sources_done) / 5)) : 0;
 
@@ -175,13 +179,14 @@ export default function QualityFamily() {
           <ul className="qf-list">
             {shown.map((r) => (
               <li key={r.id}>
-                <Link to={`/admin/races?edit=${r.id}&back=${encodeURIComponent(back)}`} className="qf-row">
+                <Link to={editLink(r)} className="qf-row">
                   <span className="qf-main">
                     <span className="qf-name">{r.name}</span>
                     <span className="qf-sub">{[r.organizer, r.country, dateFr(r.start_date)].filter(Boolean).join(" · ")}</span>
                   </span>
                   {meta.ai && !r.has_source && <span className="qf-tag">Sans site suivi</span>}
-                  <span className="qf-edit">Modifier ›</span>
+                  {family === "no_site" && !r.organizer_id && <span className="qf-tag">Sans organisateur</span>}
+                  <span className="qf-edit">{editsOrganizer(r) ? "Modifier l'organisateur ›" : "Modifier ›"}</span>
                 </Link>
               </li>
             ))}
