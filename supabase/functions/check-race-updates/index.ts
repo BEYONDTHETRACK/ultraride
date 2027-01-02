@@ -186,6 +186,21 @@ function json(body: unknown, status = 200) {
 
 /* ---------- authentification ---------- */
 
+// is_admin() fait foi : rôle admin ET, si un téléphone est associé au compte,
+// session validée par le code à 6 chiffres. Appelée avec le jeton de l'appelant.
+async function isAdminSession(jwt: string): Promise<boolean> {
+  const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/is_admin`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${jwt}`,
+      apikey: Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+      "Content-Type": "application/json",
+    },
+    body: "{}",
+  });
+  return res.ok && (await res.json()) === true;
+}
+
 async function authorize(req: Request, supabase: SupabaseClient): Promise<"cron" | "manual" | null> {
   const cronSecret = Deno.env.get("CRON_SECRET");
   const sentSecret = req.headers.get("x-cron-secret");
@@ -203,12 +218,7 @@ async function authorize(req: Request, supabase: SupabaseClient): Promise<"cron"
   const { data, error } = await supabase.auth.getUser(jwt);
   if (error || !data?.user) return null;
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", data.user.id)
-    .maybeSingle();
-  return profile?.role === "admin" ? "manual" : null;
+  return (await isAdminSession(jwt)) ? "manual" : null;
 }
 
 /* ---------- HTML → texte ---------- */

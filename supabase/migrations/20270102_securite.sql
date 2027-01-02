@@ -1,4 +1,5 @@
--- Corrections de l'audit de sécurité du 2 janvier 2027.
+-- Corrections de l'audit de sécurité du 2 janvier 2027. À appliquer après
+-- 20270102_admin_2fa.sql.
 
 -- 1. Un compte ne peut plus changer profiles.email (donc faire inscrire ou
 --    supprimer un tiers dans Brevo).
@@ -53,6 +54,7 @@ begin
   end if;
 
   select role into the_role from public.profiles where id = auth.uid();
+  if the_role = 'admin' and not public.is_admin() then the_role := null; end if;
 
   -- Le suivi de traduction sert de minuterie à translate-race : un organisateur
   -- ne peut pas le remettre à zéro.

@@ -46,6 +46,8 @@ import ImageOptimizer from "./admin/ImageOptimizer";
 import QualityFamily from "./admin/QualityFamily";
 import RaceUpdates from "./admin/RaceUpdates";
 import NotificationsSender from "./admin/NotificationsSender";
+import AdminSecurity from "./admin/AdminSecurity";
+import MfaChallenge from "./components/MfaChallenge";
 import { trackVisit } from "./lib/trackVisit";
 
 // Compte Google / Apple pas encore finalisé (rôle + CGU) → /bienvenue,
@@ -58,7 +60,14 @@ function OnboardingGate() {
   return null;
 }
 
+// Le code remplace la page demandée (sans redirection) : une fois validé, on
+// se retrouve là où l'on allait, y compris sur /reset-password, où Supabase
+// refuse de changer le mot de passe sans le code.
+const MFA_FREE = ["/cgu", "/confidentialite", "/rules", "/cookies"];
+
 export default function App() {
+  const { mfaRequired } = useAuth();
+  const { pathname } = useLocation();
   useEffect(() => { trackVisit(); }, []);
 
   return (
@@ -72,7 +81,7 @@ export default function App() {
       <AppSplash />
       <ScrollToTop />
       <OnboardingGate />
-      <Routes>
+      {mfaRequired && !MFA_FREE.includes(pathname) ? <MfaChallenge /> : <Routes>
         <Route path="/" element={<HomeRoute />} />
         <Route path="/carte" element={<HomeRoute view="map" />} />
         <Route path="/ultras" element={<HomeRoute view="list" />} />
@@ -110,10 +119,11 @@ export default function App() {
           <Route path="notifications" element={<NotificationsSender />} />
           <Route path="instagram" element={<InstagramGenerator />} />
           <Route path="images" element={<ImageOptimizer />} />
+          <Route path="securite" element={<AdminSecurity />} />
           <Route path="mises-a-jour" element={<RaceUpdates />} />
           <Route path="qualite/:family" element={<QualityFamily />} />
         </Route>
-      </Routes>
+      </Routes>}
       <MobileTabBar />
       <AccountPrompt />
     </>

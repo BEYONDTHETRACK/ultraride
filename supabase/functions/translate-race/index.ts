@@ -151,6 +151,21 @@ async function claim(supabase: SupabaseClient, id: string, minutes: number): Pro
   return (data || []).length > 0;
 }
 
+// is_admin() fait foi : rôle admin ET, si un téléphone est associé au compte,
+// session validée par le code à 6 chiffres. Appelée avec le jeton de l'appelant.
+async function isAdminSession(jwt: string): Promise<boolean> {
+  const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/is_admin`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${jwt}`,
+      apikey: Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+      "Content-Type": "application/json",
+    },
+    body: "{}",
+  });
+  return res.ok && (await res.json()) === true;
+}
+
 async function caller(req: Request, supabase: SupabaseClient) {
   const secret = req.headers.get("x-cron-secret");
   if (secret) {
@@ -162,7 +177,9 @@ async function caller(req: Request, supabase: SupabaseClient) {
     const { data } = await supabase.auth.getUser(jwt);
     if (data?.user) {
       const { data: p } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
-      return { kind: "user" as const, id: data.user.id, role: (p?.role as string) ?? null };
+      let role: string | null = (p?.role as string) ?? null;
+      if (role === "admin" && !(await isAdminSession(jwt))) role = null;
+      return { kind: "user" as const, id: data.user.id, role };
     }
   }
   return { kind: "anon" as const, id: null, role: null };
