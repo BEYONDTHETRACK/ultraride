@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import ImageUploadField from "../components/ImageUploadField";
 import OrganizerQuickCreate from "./OrganizerQuickCreate";
@@ -139,7 +139,13 @@ export default function OrganizersManager() {
   const [organizers, setOrganizers] = useState(null);
   const [profiles, setProfiles] = useState([]);
   const [error, setError] = useState(null);
-  const [editingId, setEditingId] = useState(null);
+  // ?edit=<id>&back=<chemin> : ouvre directement un organisateur (depuis la
+  // qualité des fiches) et y revient après enregistrement ou annulation.
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [openId] = useState(() => searchParams.get("edit"));
+  const [backTo] = useState(() => searchParams.get("back"));
+  const [editingId, setEditingId] = useState(openId);
   const [creating, setCreating] = useState(false);
 
   const load = () => {
@@ -159,7 +165,20 @@ export default function OrganizersManager() {
       .then(({ data }) => setProfiles(data || []));
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    if (searchParams.get("edit")) setSearchParams({}, { replace: true });
+    load();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const loaded = organizers !== null;
+  useEffect(() => {
+    if (loaded && openId) document.getElementById(`org-${openId}`)?.scrollIntoView({ block: "start" });
+  }, [loaded, openId]);
+
+  const closeEdit = () => {
+    setEditingId(null);
+    if (editingId === openId && backTo && backTo.startsWith("/admin")) navigate(backTo);
+  };
 
   // Index des comptes déjà rattachés : id du profil -> id de la fiche.
   const takenProfileIds = {};
@@ -214,7 +233,7 @@ export default function OrganizersManager() {
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {organizers.map((o) => (
-            <div key={o.id} className="card">
+            <div key={o.id} id={`org-${o.id}`} className="card" style={{ scrollMarginTop: 80 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
                 <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                   {o.logo_url && <img src={o.logo_url} alt="" className="organizer-logo" loading="lazy" decoding="async" />}
@@ -258,8 +277,8 @@ export default function OrganizersManager() {
                   organizer={o}
                   profiles={profiles}
                   takenProfileIds={takenProfileIds}
-                  onSaved={() => { setEditingId(null); load(); }}
-                  onCancel={() => setEditingId(null)}
+                  onSaved={() => { closeEdit(); load(); }}
+                  onCancel={closeEdit}
                 />
               )}
             </div>
