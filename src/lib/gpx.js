@@ -32,6 +32,17 @@ function downsample(points, target = 300) {
   return points.filter((_, i) => i % stride === 0).map((p) => ({ lat: p.lat, lon: p.lon }));
 }
 
+function isRiding(meters, dt) {
+  if (dt <= 0) return false;
+  const kmh = (meters / 1000) / (dt / 3600);
+
+  // Trop lent : arrêt ravito, sommeil, attente à un contrôle.
+  if (kmh < MOVING_THRESHOLD_KMH) return false;
+
+  // Long intervalle à vitesse impossible : l'appareil était éteint.
+  return !(dt > SPARSE_GAP_S && kmh > MAX_PLAUSIBLE_KMH);
+}
+
 // Calcule le temps écoulé et le temps de roulage à partir des points bruts
 // (avant sous-échantillonnage : sous-échantillonner d'abord fausserait les
 // vitesses instantanées et donc la détection des arrêts).
@@ -44,16 +55,8 @@ function computeTimes(points) {
   let movingSeconds = 0;
   for (let i = 1; i < timed.length; i++) {
     const dt = (timed[i].time - timed[i - 1].time) / 1000;
-    if (dt <= 0) continue;
-
     const meters = haversineMeters(timed[i - 1].lat, timed[i - 1].lon, timed[i].lat, timed[i].lon);
-    const kmh = (meters / 1000) / (dt / 3600);
-
-    // Trop lent : arrêt ravito, sommeil, attente à un contrôle.
-    if (kmh < MOVING_THRESHOLD_KMH) continue;
-
-    // Long intervalle à vitesse impossible : l'appareil était éteint.
-    if (dt > SPARSE_GAP_S && kmh > MAX_PLAUSIBLE_KMH) continue;
+    if (!isRiding(meters, dt)) continue;
 
     movingSeconds += dt;
   }
@@ -128,6 +131,64 @@ function toDegrees(v) {
   return Math.abs(v) > 180 ? v * (180 / 2147483648) : v;
 }
 
+// En dessous, un déplacement GPS sans distance compteur n'est que du bruit ou
+// une fin de sortie compteur arrêté : on garde la mesure de l'appareil.
+const MIN_UNMEASURED_M = 1000;
+
+// Distance totale d'après le compteur, y compris pour un fichier qui réunit
+// plusieurs sorties (un FIT par jour assemblé avec fitfiletools.com, par ex.).
+// Selon l'outil, la distance cumulée y repart de zéro à chaque sortie, ou
+// n'avance plus après la première : lire la dernière valeur ne suffit pas.
+// `rows` : enregistrements dans l'ordre, { lat, lon, time, distance }.
+// Renvoie null si l'appareil n'a fourni aucune distance.
+export function deviceDistanceMeters(rows, sessions = []) {
+  let previousRides = 0; // sorties déjà terminées
+  let last = 0; // dernière distance lue dans la sortie en cours
+  let unmeasured = 0; // trajet GPS depuis que la distance n'avance plus
+  let estimated = false;
+  let prevPoint = null;
+
+  const keepUnmeasured = () => {
+    if (unmeasured < MIN_UNMEASURED_M) return;
+    previousRides += unmeasured;
+    estimated = true;
+  };
+
+  for (const row of rows) {
+    const d = row.distance;
+    // Un zéro isolé en pleine sortie est une valeur manquante, pas un départ.
+    const advanced = d > last;
+    const restarted = d > 0 && d < last / 2;
+
+    if (restarted) {
+      keepUnmeasured();
+      previousRides += last;
+    }
+    if (advanced || restarted) {
+      last = d;
+      unmeasured = 0;
+    }
+
+    if (row.lat == null) continue;
+    if (!advanced && !restarted && last > 0 && prevPoint) {
+      const meters = haversineMeters(prevPoint.lat, prevPoint.lon, row.lat, row.lon);
+      const dt = row.time != null && prevPoint.time != null ? (row.time - prevPoint.time) / 1000 : null;
+      if (dt == null || isRiding(meters, dt)) unmeasured += meters;
+    }
+    prevPoint = row;
+  }
+  if (last === 0) return null;
+  keepUnmeasured();
+
+  const total = previousRides + last;
+  if (!estimated) return total;
+
+  // Une partie vient du GPS : les totaux de sortie écrits par l'appareil sont
+  // plus précis, à condition de couvrir eux aussi tout le fichier.
+  const sessionTotal = sessions.reduce((sum, s) => sum + (s.total_distance || 0), 0);
+  return Math.abs(sessionTotal - total) < total * 0.1 ? sessionTotal : total;
+}
+
 export function parseFITFile(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -145,11 +206,13 @@ export function parseFITFile(file) {
         const points = [];
         let elevationGain = 0;
         let prevEle = null;
-        let deviceDistance = null;
+        const rows = [];
 
         for (const r of records) {
           const lat = toDegrees(r.position_lat);
           const lon = toDegrees(r.position_long);
+          const row = { lat: null, lon: null, time: null, distance: r.distance };
+          rows.push(row);
           if (lat != null && lon != null && !Number.isNaN(lat) && !Number.isNaN(lon)) {
             let time = null;
             if (r.timestamp != null) {
@@ -157,13 +220,13 @@ export function parseFITFile(file) {
               if (!Number.isNaN(parsed)) time = parsed;
             }
             points.push({ lat, lon, time });
+            Object.assign(row, { lat, lon, time });
           }
           const ele = r.altitude ?? r.enhanced_altitude;
           if (ele != null) {
             if (prevEle != null && ele > prevEle) elevationGain += ele - prevEle;
             prevEle = ele;
           }
-          if (r.distance != null) deviceDistance = r.distance;
         }
 
         if (points.length === 0) {
@@ -177,7 +240,7 @@ export function parseFITFile(file) {
         }
         // The device's own cumulative distance is usually more accurate
         // than a GPS-derived estimate — prefer it when present.
-        if (deviceDistance != null && deviceDistance > 0) distanceM = deviceDistance;
+        distanceM = deviceDistanceMeters(rows, data.sessions) ?? distanceM;
 
         const { totalSeconds, movingSeconds } = computeTimes(points);
 
